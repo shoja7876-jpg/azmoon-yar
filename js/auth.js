@@ -26,6 +26,7 @@
         fullName: String(values.get("fullName") || "").trim(),
         password: String(values.get("password") || "")
       });
+      window.AzmoonStorage.rememberUsername(username);
       const legacy = cloud.prepareLegacyResults(username);
       const oldAccount = storageLegacyAccountExists(username);
       location.href = legacy.length || oldAccount ? "migrate.html" : "dashboard.html";
@@ -46,12 +47,24 @@
         username: String(values.get("username") || "").trim().toLowerCase(),
         password: String(values.get("password") || "")
       });
+      if (values.get("rememberUsername") === "on") {
+        window.AzmoonStorage.rememberUsername(String(values.get("username") || "").trim());
+      } else {
+        window.AzmoonStorage.forgetRememberedUsername();
+      }
       location.href = "dashboard.html";
     } catch (error) {
       app.toast(error.message, "error");
       submit.disabled = false;
     }
   });
+  if (loginForm) {
+    const remembered = window.AzmoonStorage.rememberedUsername();
+    if (remembered) {
+      loginForm.elements.username.value = remembered;
+      loginForm.elements.rememberUsername.checked = true;
+    }
+  }
 
   if (location.pathname.endsWith("logout.html")) {
     cloud.logout().catch(error => console.warn("Server-side logout did not complete.", error)).finally(() => location.replace("index.html"));
