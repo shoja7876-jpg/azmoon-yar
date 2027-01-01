@@ -26,7 +26,7 @@ async function setup() {
     ["sign", "verify"]
   );
   const privateKey = await webcrypto.subtle.exportKey("pkcs8", keyPair.privateKey);
-  const github = { sha: 1, users: [{ schemaVersion: 1, users: [] }], conflictNextWrite: false };
+  const github = { sha: 1, writes: 0, users: [{ schemaVersion: 1, users: [] }], conflictNextWrite: false };
   const fakeFetch = async (input, options = {}) => {
     const url = new URL(input);
     if (url.pathname === "/app/installations/99/access_tokens") {
@@ -34,6 +34,7 @@ async function setup() {
     }
     if (url.pathname === "/repos/shoja7876-jpg/azmoon-yar/contents/data/users.json") {
       if (options.method === "PUT") {
+        github.writes++;
         const body = JSON.parse(options.body);
         if (github.conflictNextWrite) {
           github.conflictNextWrite = false;
@@ -240,6 +241,66 @@ test("logout revokes the active session", async () => {
   assert.equal(logout.status, 200);
   const me = await request(env, "/api/auth/me", { token: auth.token });
   assert.equal(me.status, 401);
+});
+
+test("refreshes an active session and updates shared progress", async () => {
+  const { env, github } = await setup();
+  const auth = await body(await request(env, "/api/auth/register", {
+    method: "POST", body: { username: "refresh-user", fullName: "Refresh", password }
+  }));
+  const refresh = await request(env, "/api/auth/refresh", {
+    method: "POST", token: auth.token, body: {}
+  });
+  assert.equal(refresh.status, 200);
+  const refreshed = await body(refresh);
+  assert.ok(refreshed.token);
+  assert.equal(refreshed.user.id, auth.user.id);
+
+  const result = {
+    id: "0a000000-0000-4000-8000-000000000003",
+    lesson: "ریاضی", chapters: [1], date: 1700000002000, count: 2,
+    questionDetails: [
+      { id: "Q10", lesson: "ریاضی", chapter: 1, question: "یک؟", options: ["۱", "۲"], answer: 0, explanation: "یک", selected: 0 },
+      { id: "Q11", lesson: "ریاضی", chapter: 1, question: "دو؟", options: ["۱", "۲"], answer: 1, explanation: "دو", selected: 0 }
+    ]
+  };
+  const savedWrites = github.writes;
+  const saved = await request(env, "/api/results", { method: "POST", token: refreshed.token, body: result });
+  assert.equal(saved.status, 200);
+  assert.equal(github.writes, savedWrites + 1);
+  const duplicateWrites = github.writes;
+  const duplicate = await request(env, "/api/results", { method: "POST", token: refreshed.token, body: result });
+  assert.equal(duplicate.status, 200);
+  assert.equal(github.writes, duplicateWrites);
+  const stored = github.users[0].users.find(user => user.id === auth.user.id);
+  assert.equal(stored.progress.totalExams, 1);
+  assert.equal(stored.progress.totalCorrect, 1);
+  assert.equal(stored.progress.totalWrong, 1);
+  assert.equal(stored.progress.percent, 50);
+});
+
+test("allows independent sessions on two devices and keeps account data isolated", async () => {
+  const { env } = await setup();
+  const registered = await body(await request(env, "/api/auth/register", {
+    method: "POST", body: { username: "device-user", fullName: "کاربر دو دستگاه", password }
+  }));
+  const deviceOne = await body(await request(env, "/api/auth/login", {
+    method: "POST", body: { username: "device-user", password }
+  }));
+  const deviceTwo = await body(await request(env, "/api/auth/login", {
+    method: "POST", body: { username: "device-user", password }
+  }));
+  assert.ok(deviceOne.token);
+  assert.ok(deviceTwo.token);
+  assert.notEqual(deviceOne.token, deviceTwo.token);
+  assert.equal((await request(env, "/api/auth/me", { token: deviceOne.token })).status, 200);
+  assert.equal((await request(env, "/api/auth/me", { token: deviceTwo.token })).status, 200);
+  const logoutOne = await request(env, "/api/auth/logout", { method: "POST", token: deviceOne.token, body: {} });
+  assert.equal(logoutOne.status, 200);
+  assert.equal((await request(env, "/api/auth/me", { token: deviceOne.token })).status, 401);
+  assert.equal((await request(env, "/api/auth/me", { token: deviceTwo.token })).status, 200);
+  assert.equal(deviceOne.user.id, registered.user.id);
+  assert.equal(deviceTwo.user.id, registered.user.id);
 });
 
 test("honors configured login throttling", async () => {

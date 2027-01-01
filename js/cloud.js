@@ -132,6 +132,19 @@
     return data.user;
   }
 
+  async function refreshSession() {
+    if (!token()) return null;
+    try {
+      const data = await request("/api/auth/refresh", { method: "POST", body: "{}" });
+      sessionStorage.setItem(tokenKey, data.token);
+      saveCurrent(data.user);
+      return data.user;
+    } catch (error) {
+      if (error.status === 401) clearSession();
+      throw error;
+    }
+  }
+
   async function updateProfile({ fullName, settings }) {
     const user = current();
     const profilePatch = { fullName, settings };
@@ -279,8 +292,15 @@
     syncPending().catch(error => console.warn("Queued changes remain local until sync succeeds.", error));
   });
 
+  if (current() && token()) {
+    const refreshTimer = window.setInterval(() => {
+      refreshSession().catch(error => console.warn("Session refresh deferred.", error));
+    }, 10 * 60 * 1000);
+    window.addEventListener("beforeunload", () => window.clearInterval(refreshTimer));
+  }
+
   window.AzmoonCloud = {
-    configured, token, current, clearSession, request, register, login, logout, me, updateProfile, updatePassword,
+    configured, token, current, clearSession, request, register, login, logout, me, refreshSession, updateProfile, updatePassword,
     results, saveResult, saveLocalResult, syncPending, getCachedResults, prepareLegacyResults,
     importLegacyResults,
     error: CloudError

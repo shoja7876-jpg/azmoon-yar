@@ -4,7 +4,18 @@
   const current=window.AzmoonCloud.current();
   const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const top=document.getElementById("topbar");
-  if(top){top.innerHTML=`<nav class="nav container"><a class="brand" href="index.html" aria-label="آزمون‌یار؛ صفحهٔ اصلی"><img class="brand-logo" src="assets/azmoon-yar-logo.png" alt="لوگوی آزمون‌یار" width="1360" height="1156"></a><div class="nav-links"><a class="${path==="index.html"?"active":""}" href="index.html">خانه</a><a class="${path==="dashboard.html"?"active":""}" href="dashboard.html">داشبورد</a><a class="${path==="questions.html"?"active":""}" href="questions.html">بانک سؤال</a>${current?.role==="Admin"?`<a class="${path==="admin.html"?"active":""} nav-admin" href="admin.html">مدیریت</a>`:""}${current?`<span class="tag">${escapeHtml(current.fullName)} | حساب</span><button id="logoutTop" type="button">خروج</button>`:`<a href="login.html">ورود</a><a class="btn primary" href="register.html">ثبت‌نام</a>`}</div></nav>`;}
+  if(top){top.innerHTML=`<nav class="nav container"><a class="brand" href="index.html" aria-label="آزمون‌یار؛ صفحهٔ اصلی"><img class="brand-logo" src="assets/azmoon-yar-logo.png" alt="لوگوی آزمون‌یار" width="1360" height="1156"></a><div class="nav-links"><a class="${path==="index.html"?"active":""}" href="index.html">خانه</a><a class="${path==="dashboard.html"?"active":""}" href="dashboard.html">داشبورد</a><a class="${path==="questions.html"?"active":""}" href="questions.html">بانک سؤال</a>${current?.role==="Admin"?`<a class="${path==="admin.html"?"active":""} nav-admin" href="admin.html">مدیریت</a>`:""}<span id="connectionStatus" class="tag">بررسی اتصال</span>${current?`<span class="tag">${escapeHtml(current.fullName)} | حساب</span><button id="logoutTop" type="button">خروج</button>`:`<a href="login.html">ورود</a><a class="btn primary" href="register.html">ثبت‌نام</a>`}</div></nav>`;}
+  const connectionStatus=document.getElementById("connectionStatus");
+  const renderConnection=()=>{
+    if(!connectionStatus)return;
+    if(!navigator.onLine){connectionStatus.textContent="آفلاین";return}
+    const pending=AzmoonCloud.current()?AzmoonCloud.getCachedResults().some(result=>result.syncStatus==="pending"):false;
+    connectionStatus.textContent=pending?"در انتظار همگام‌سازی":"آنلاین";
+  };
+  renderConnection();
+  window.addEventListener("online",renderConnection);
+  window.addEventListener("offline",renderConnection);
+  window.addEventListener("azmoon:sync",renderConnection);
   const footer=document.getElementById("footer");if(footer)footer.textContent="آزمون‌یار | محیط تمرین دانش‌آموزان پایه هفتم";
   const logout=document.getElementById("logoutTop");if(logout)logout.onclick=async()=>{try{await AzmoonCloud.logout()}catch(error){AzmoonApp.toast(error.message,"error")}location.href="index.html"};
   window.AzmoonApp={

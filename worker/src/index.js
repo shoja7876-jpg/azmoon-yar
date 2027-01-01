@@ -82,7 +82,8 @@ function publicUser(user) {
     role: user.role,
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
-    settings: user.settings || {}
+    settings: user.settings || {},
+    progress: user.progress || { totalExams: 0, totalCorrect: 0, totalWrong: 0, percent: 0, updatedAt: null }
   };
 }
 
@@ -173,14 +174,22 @@ async function writeUsers(env, fetcher, token, users, sha, message) {
     branch: env.GITHUB_BRANCH || "main"
   };
   if (sha) body.sha = sha;
-  const response = await fetcher(githubFileUrl(env).split("?")[0], {
-    method: "PUT",
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": GITHUB_API_VERSION },
-    body: JSON.stringify(body)
-  });
-  if (response.status === 409 || response.status === 422) return false;
-  if (!response.ok) throw new HttpError(response.status === 403 || response.status === 429 ? 503 : 502, "ثبت تغییر در GitHub ناموفق بود؛ دادهٔ محلی حفظ شده است.", "github_write_failed");
-  return true;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetcher(githubFileUrl(env).split("?")[0], {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": GITHUB_API_VERSION },
+      body: JSON.stringify(body)
+    });
+    if (response.status === 409 || response.status === 422) return false;
+    if (response.ok) return true;
+    if ([429, 500, 502, 503, 504].includes(response.status) && attempt < 2) {
+      const retryAfter = Number(response.headers.get("Retry-After")) || (attempt + 1);
+      await new Promise(resolve => setTimeout(resolve, Math.min(retryAfter, 5) * 1000));
+      continue;
+    }
+    throw new HttpError(response.status === 403 || response.status === 429 ? 503 : 502, "ثبت تغییر در GitHub ناموفق بود؛ دادهٔ محلی حفظ شده است.", "github_write_failed");
+  }
+  return false;
 }
 
 async function mutateUsers(env, fetcher, message, mutate) {
@@ -337,6 +346,7 @@ async function saveResults(userId, inputs, env, fetcher) {
     user.results ||= [];
     user.history ||= [];
     let added = 0;
+    let changed = false;
     for (const result of results) {
       const existing = user.results.find(item => item.id === result.id);
       if (existing) {
@@ -346,7 +356,20 @@ async function saveResults(userId, inputs, env, fetcher) {
       user.results.unshift(result);
       user.history.unshift({ id: crypto.randomUUID(), resultId: result.id, event: "exam_result", date: result.date });
       added++;
+      changed = true;
     }
+    if (!changed) return { value: { results: user.results, added: 0 }, noWrite: true };
+    const totalExams = user.results.length;
+    const totalCorrect = user.results.reduce((sum, item) => sum + (Number(item.correct) || 0), 0);
+    const totalWrong = user.results.reduce((sum, item) => sum + (Number(item.wrong) || 0), 0);
+    const totalQuestions = user.results.reduce((sum, item) => sum + (Number(item.count) || 0), 0);
+    user.progress = {
+      totalExams,
+      totalCorrect,
+      totalWrong,
+      percent: totalQuestions ? Math.round(totalCorrect / totalQuestions * 100) : 0,
+      updatedAt: new Date().toISOString()
+    };
     return { value: { results: user.results, added } };
   });
 }
@@ -444,6 +467,12 @@ async function handle(request, env) {
       return { value: true };
     });
     return jsonResponse({ ok: true }, 200, corsHeaders(request, env));
+  }
+  if (request.method === "POST" && path === "/api/auth/refresh") {
+    const session = await verifySession(request, env);
+    const user = await authenticatedUser(request, env, fetcher);
+    const token = await createSession(user, env);
+    return jsonResponse({ token, user: publicUser(user), expiresIn: Math.min(Number(env.SESSION_TTL_SECONDS) || 1800, 3600) }, 200, corsHeaders(request, env));
   }
   if (request.method === "POST" && path === "/api/admin/bootstrap") {
     if (!env.ADMIN_BOOTSTRAP_TOKEN) throw new HttpError(404, "مسیر پیدا نشد.", "not_found");
