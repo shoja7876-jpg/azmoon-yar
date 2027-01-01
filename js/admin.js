@@ -1,4 +1,6 @@
 (async function(){
+  const user=AzmoonStorage.current();
+  if(!user||user.role!=="admin"){location.replace("dashboard.html");return}
   let bank=AzmoonStorage.questions();
   if(!bank){try{bank=(await(await fetch("data/questions.json")).json()).questions}catch{bank=[]}}
   const form=document.getElementById("questionForm"),search=document.getElementById("adminSearch"),lesson=document.getElementById("adminLesson"),chapter=document.getElementById("adminChapter"),list=document.getElementById("adminList");
@@ -13,7 +15,7 @@
   function edit(id){const q=bank.find(x=>x.id===id);if(!q)return;form.elements.id.value=q.id;form.elements.idText.value=q.id;form.elements.lesson.value=q.lesson;form.elements.chapter.value=q.chapter;form.elements.question.value=q.question;form.elements.options.value=q.options.join("\n");form.elements.answer.value=q.answer;form.elements.explanation.value=q.explanation;document.getElementById("formTitle").textContent="ویرایش سؤال";document.getElementById("cancelEdit").hidden=false}
   function remove(id){if(!confirm("این سؤال حذف شود؟"))return;bank=bank.filter(q=>q.id!==id);save();render()}
   form.onsubmit=e=>{e.preventEvent?.();e.preventDefault();const f=new FormData(form),id=f.get("idText").trim(),original=f.get("id").trim(),options=f.get("options").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(options.length<2||options.length>4){AzmoonApp.toast("بین ۲ تا ۴ گزینه وارد کنید.","error");return}if(bank.some(q=>q.id===id&&q.id!==original)){AzmoonApp.toast("شناسه تکراری است.","error");return}const q={id,lesson:f.get("lesson").trim(),chapter:Number(f.get("chapter")),question:f.get("question").trim(),options,answer:Number(f.get("answer")),explanation:f.get("explanation").trim()};if(original){const i=bank.findIndex(x=>x.id===original);bank[i]=q}else bank.push(q);save();form.reset();form.elements.id.value="";document.getElementById("formTitle").textContent="افزودن سؤال";document.getElementById("cancelEdit").hidden=true;AzmoonApp.toast("سؤال ذخیره شد.");render()};
-  document.getElementByById("cancelEdit").onclick=()=>{form.reset();form.elements.id.value="";document.getElementById("formTitle").textContent="افزودن سؤال";document.getElementById("cancelEdit").hidden=true};
+  document.getElementById("cancelEdit").onclick=()=>{form.reset();form.elements.id.value="";document.getElementById("formTitle").textContent="افزودن سؤال";document.getElementById("cancelEdit").hidden=true};
   search.oninput=render;lesson.onchange=()=>{chapter.value="";render};chapter.onchange=render;
   document.getElementById("exportBtn").onclick=()=>AzmoonApp.downloadJSON({questions:bank},"questions.json");
   document.getElementById("importBtn").onclick=()=>document.getElementById("questionFile").click();

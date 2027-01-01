@@ -1,16 +1,16 @@
 (function(){
   const reg=document.getElementById("registerForm");
   if(reg)reg.addEventListener("submit",e=>{
-    e.preventDefault();const f=new FormData(reg);const user={displayName:f.get("displayName").trim(),username:f.get("username").trim().toLowerCase(),password:f.get("password")};
+    e.preventDefault();const f=new FormData(reg);const username=f.get("username").trim().toLowerCase();const user={displayName:f.get("displayName").trim(),username,password:f.get("password"),role:username==="shoja m"?"admin":"student"};
     if(AzmoonStorage.users().some(u=>u.username===user.username)){AzmoonApp.toast("این نام کاربری قبلاً استفاده شده است.","error");return}
-    AzmoonStorage.saveUser(user);AzmoonStorage.login({displayName:user.displayName,username:user.username});location.href="dashboard.html";
+    AzmoonStorage.saveUser(user);AzmoonStorage.login({displayName:user.displayName,username:user.username,role:user.role});location.href="dashboard.html";
   });
   const login=document.getElementById("loginForm");
   if(login)login.addEventListener("submit",e=>{
     e.preventDefault();const f=new FormData(login);const username=f.get("username").trim().toLowerCase();const password=f.get("password");
     const user=AzmoonStorage.users().find(u=>u.username===username&&u.password===password);
     if(!user){AzmoonApp.toast("نام کاربری یا رمز عبور اشتباه است.","error");return}
-    AzmoonStorage.login({displayName:user.displayName,username:user.username});location.href="dashboard.html";
+    AzmoonStorage.login({displayName:user.displayName,username:user.username,role:user.username==="shoja m"?"admin":user.role||"student"});location.href="dashboard.html";
   });
   if(location.pathname.endsWith("dashboard.html")){
     if(!AzmoonApp.requireLogin())return;
