@@ -1,8 +1,8 @@
 (async function () {
   let bank = AzmoonStorage.questions();
-  if (!bank) {
+  if (!Array.isArray(bank) || bank.length === 0) {
     try {
-      const response = await fetch("data/questions.json");
+      const response = await fetch("data/questions.json?v=3", { cache: "no-store" });
       if (!response.ok) throw new Error(`Question bank request failed (${response.status}).`);
       bank = (await response.json()).questions;
     } catch (error) {

@@ -3,7 +3,7 @@
   try{user=await AzmoonCloud.me()}catch{location.replace("login.html");return}
   if(user.role!=="Admin"){location.replace("dashboard.html");return}
   let bank=AzmoonStorage.questions();
-  if(!bank){try{bank=(await(await fetch("data/questions.json")).json()).questions}catch{bank=[]}}
+  if(!Array.isArray(bank)||bank.length===0){try{const response=await fetch("data/questions.json?v=3",{cache:"no-store"});if(!response.ok)throw new Error(`Question bank request failed (${response.status}).`);bank=(await response.json()).questions}catch{bank=[]}}
   const form=document.getElementById("questionForm"),search=document.getElementById("adminSearch"),lesson=document.getElementById("adminLesson"),chapter=document.getElementById("adminChapter"),list=document.getElementById("adminList");
   const escape=AzmoonApp.escapeHtml;
   function save(){AzmoonStorage.saveQuestions(bank)}
