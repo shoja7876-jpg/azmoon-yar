@@ -1,7 +1,8 @@
 (async function(){
   if(!AzmoonApp.requireLogin())return;
   const escape=AzmoonApp.escapeHtml;
-  let bank=AzmoonStorage.questions();if(!bank){try{bank=(await(await fetch("data/questions.json")).json()).questions}catch{bank=[]}}
+  let bank=AzmoonStorage.questions();
+  if(!Array.isArray(bank)||bank.length===0){try{const response=await fetch("data/questions.json?v=3",{cache:"no-store"});if(!response.ok)throw new Error(`Question bank request failed (${response.status}).`);bank=(await response.json()).questions}catch{bank=[]}}
   const root=document.getElementById("examRoot"),params=new URLSearchParams(location.search);
   if(params.get("action")==="remediation"){
     const wrong=JSON.parse(sessionStorage.getItem("remediationIds")||"[]");
