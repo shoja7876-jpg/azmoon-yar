@@ -162,6 +162,29 @@ test("does not grant admin by username and requires one-time server bootstrap", 
   assert.equal(missingToken.status, 403);
 });
 
+test("bootstraps a shared admin account without storing the plaintext password", async () => {
+  const { env, github } = await setup();
+  const promoted = await request(env, "/api/admin/bootstrap", {
+    method: "POST",
+    headers: { "X-Admin-Bootstrap-Token": env.ADMIN_BOOTSTRAP_TOKEN },
+    body: { username: "shoja-m", fullName: "مدیر آزمون‌یار", password }
+  });
+  assert.equal(promoted.status, 200);
+  const admin = await body(promoted);
+  assert.equal(admin.user.role, "Admin");
+  const stored = github.users[0].users.find(user => user.username === "shoja-m");
+  assert.ok(stored);
+  assert.equal(stored.role, "Admin");
+  assert.notEqual(stored.passwordHash, password);
+  assert.ok(stored.salt);
+  const login = await request(env, "/api/auth/login", {
+    method: "POST",
+    body: { username: "shoja-m", password }
+  });
+  assert.equal(login.status, 200);
+  assert.equal((await body(login)).user.role, "Admin");
+});
+
 test("uses a supported GitHub REST API version", () => {
   assert.equal(__test.GITHUB_API_VERSION, "2022-11-28");
 });

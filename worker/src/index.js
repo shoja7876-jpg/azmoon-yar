@@ -67,6 +67,12 @@ function validatePassword(value) {
   }
 }
 
+function validateBootstrapPassword(value) {
+  if (typeof value !== "string" || value.length < 10 || value.length > 128) {
+    throw new HttpError(400, "رمز راه‌اندازی مدیر باید بین ۱۰ تا ۱۲۸ نویسه باشد.", "invalid_password");
+  }
+}
+
 function validateFullName(value) {
   if (typeof value !== "string") throw new HttpError(400, "نام و نام خانوادگی الزامی است.", "invalid_profile");
   const fullName = value.trim();
@@ -482,11 +488,38 @@ async function handle(request, env) {
     }
     const body = await jsonBody(request, 10_000);
     const username = normalizeUsername(body.username);
+    const password = typeof body.password === "string" ? body.password : null;
+    if (password) validateBootstrapPassword(password);
+    const fullName = typeof body.fullName === "string" && body.fullName.trim()
+      ? validateFullName(body.fullName)
+      : "مدیر آزمون‌یار";
+    const passwordRecord = password ? await createPasswordRecord(password, env) : null;
     const admin = await mutateUsers(env, fetcher, "Bootstrap first administrator", users => {
       if (users.some(candidate => candidate.role === "Admin")) throw new HttpError(409, "مدیر از قبل راه‌اندازی شده است.", "admin_exists");
-      const target = users.find(candidate => candidate.username === username);
-      if (!target) throw new HttpError(404, "ابتدا حساب کاربری را بسازید.", "user_not_found");
-      target.role = "Admin";
+      let target = users.find(candidate => candidate.username === username);
+      if (!target) {
+        if (!passwordRecord) throw new HttpError(400, "برای ساخت حساب مدیر، رمز عبور الزامی است.", "password_required");
+        target = {
+          id: crypto.randomUUID(),
+          username,
+          fullName,
+          ...passwordRecord,
+          role: "Admin",
+          sessionVersion: 0,
+          createdAt: new Date().toISOString(),
+          lastLoginAt: null,
+          results: [],
+          history: [],
+          settings: {}
+        };
+        users.push(target);
+      } else {
+        target.role = "Admin";
+        target.fullName = fullName;
+        if (passwordRecord) Object.assign(target, passwordRecord);
+        target.sessionVersion = (target.sessionVersion || 0) + 1;
+        target.revokedSessions = [];
+      }
       return { value: target };
     });
     return jsonResponse({ user: publicUser(admin) }, 200, corsHeaders(request, env));
