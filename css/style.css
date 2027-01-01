@@ -6,3 +6,13 @@
 .password-field{display:flex;align-items:stretch;gap:8px}.password-field input{flex:1;min-width:0}.password-toggle{flex:0 0 auto;padding:0 13px;border:1px solid #cfe1dd;border-radius:10px;background:#f4fbfa;color:#168f80;font-size:.88rem;font-weight:700}.password-toggle:hover{background:#eafaf7}.password-toggle:focus-visible{outline:3px solid rgba(32,199,181,.25);outline-offset:2px}
 .remember-row{display:flex!important;grid-template-columns:auto 1fr!important;align-items:center;gap:8px!important;font-size:.88rem;font-weight:500!important;color:var(--muted)}
 .remember-row input{width:auto!important;margin:0}
+.filter-panel{align-items:end;padding:18px;background:linear-gradient(145deg,#fff 0%,#fbfffe 100%);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 30px rgba(38,50,56,.05)}
+.filter-panel label{display:grid;gap:7px;color:#536a70;font-size:.88rem;font-weight:800;transition:color .18s ease}
+.filter-panel label:focus-within{color:#168f80}
+.filter-panel input,.filter-panel select{width:100%;min-width:0;min-height:50px;border:1px solid #cfe1dd;border-radius:13px;padding:11px 14px;background-color:#fff;color:var(--ink);box-shadow:inset 0 1px 2px rgba(38,50,56,.025),0 2px 5px rgba(38,50,56,.025);transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+.filter-panel input::placeholder{color:#9aaeb0;opacity:1}
+.filter-panel #searchFilter{padding-left:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23829b9c' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 14px center}
+.filter-panel select{appearance:none;padding-left:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23168f80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 13px center;cursor:pointer}
+.filter-panel input:hover,.filter-panel select:hover{border-color:#9bd8ce;background-color:#fdfffe}
+.filter-panel input:focus-visible,.filter-panel select:focus-visible{outline:0;border-color:var(--teal);box-shadow:0 0 0 4px rgba(32,199,181,.16),0 5px 14px rgba(32,199,181,.08);background-color:#fff}
+@media(prefers-reduced-motion:reduce){.filter-panel label,.filter-panel input,.filter-panel select{transition:none}}
