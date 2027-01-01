@@ -71,6 +71,22 @@ curl --fail-with-body -X POST "https://<worker-url>/api/admin/bootstrap" \
 
 جایگزین‌های `<worker-url>` و `<نام‌کاربری>` را با مقادیر خودتان پر کنید؛ مقدار Secret را در متن دستور جای‌گذاری نکنید. endpoint فقط یک‌بار مجاز است و بعد از داشتن مدیر، پاسخ `409` می‌دهد. پس از موفقیت، Secret `ADMIN_BOOTSTRAP_TOKEN` را از Worker حذف کنید و نشست وب‌سایت را دوباره وارد کنید تا نقش به‌روز شود.
 
+برای ساخت مستقیم حساب مدیر از همین روش، همان endpoint می‌تواند حساب را در صورت نبودن بسازد؛ رمز عبور را در بدنهٔ HTTPS بفرستید و نه در کد عمومی. مثال امن با متغیر محیطی:
+
+```sh
+export ADMIN_BOOTSTRAP_TOKEN="<ADMIN_BOOTSTRAP_TOKEN_SECRET>"
+export ADMIN_USERNAME="shoja-m"
+export ADMIN_PASSWORD="<رمز-مدیر>"
+curl --fail-with-body -X POST "https://<worker-url>/api/admin/bootstrap" \
+  -H "Content-Type: application/json" \
+  -H "X-Admin-Bootstrap-Token: $ADMIN_BOOTSTRAP_TOKEN" \
+  --data "{\"username\":\"$ADMIN_USERNAME\",\"fullName\":\"مدیر آزمون‌یار\",\"password\":\"$ADMIN_PASSWORD\"}"
+unset ADMIN_PASSWORD
+unset ADMIN_BOOTSTRAP_TOKEN
+```
+
+این درخواست حساب مدیر را در `data/users.json` می‌سازد، رمز را فقط PBKDF2 با salt اختصاصی و pepper سروری هش می‌کند، و نقش مدیر را برای ورود از همهٔ دستگاه‌ها در اختیار همین حساب قرار می‌دهد. رمز عبور، نام کاربری و هش حساب نباید در کد سایت، فایلهای عمومی مخزن یا مستندات قرار بگیرد. رمز supplied در همین گفتگو نباید برای commit یا source file استفاده شود. اگر حساب مدیری قبلاً وجود دارد، endpoint فقط با همان bootstrap token می‌تواند آن را ارتقا دهد یا رمز آن را تغییر دهد؛ پس از ساخته شدن یک مدیر، endpoint بیشتر از یک مدیر ایجاد نمی‌کند.
+
 ## ۵. بررسی راه‌اندازی
 
 - `GET https://<worker-url>/api/health` باید `{"ok":true,...}` برگرداند.
