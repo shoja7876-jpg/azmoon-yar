@@ -1,0 +1,29 @@
+name = "azmoon-yar-api"
+main = "src/index.js"
+compatibility_date = "2026-03-10"
+workers_dev = true
+
+[vars]
+GITHUB_OWNER = "shoja7876-jpg"
+GITHUB_REPO = "azmoon-yar"
+GITHUB_BRANCH = "main"
+USERS_FILE = "data/users.json"
+PASSWORD_PEPPER_VERSION = "v1"
+SITE_ORIGINS = "https://shoja7876-jpg.github.io,http://localhost:8080"
+SESSION_TTL_SECONDS = "1800"
+
+[[unsafe.bindings]]
+name = "LOGIN_IP_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+[[unsafe.bindings]]
+name = "LOGIN_USER_LIMITER"
+type = "ratelimit"
+namespace_id = "1002"
+simple = { limit = 8, period = 900 }
+
+# Configure these as Worker secrets; never put their values in this file:
+# GITHUB_APP_ID, GITHUB_INSTALLATION_ID
+# GITHUB_APP_PRIVATE_KEY, PASSWORD_PEPPER, SESSION_SECRET, ADMIN_BOOTSTRAP_TOKEN
