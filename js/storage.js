@@ -11,6 +11,11 @@
   Storage.current=()=>{try{return JSON.parse(sessionStorage.getItem(SESSION_NS+"currentUser")||"null")}catch{return null}};
   Storage.login=(user)=>sessionStorage.setItem(SESSION_NS+"currentUser",JSON.stringify(user));
   Storage.logout=()=>sessionStorage.removeItem(SESSION_NS+"currentUser");
+  Storage.rememberUsername=username=>{
+    if(typeof username==="string"&&username.trim())localStorage.setItem(SESSION_NS+"rememberedUsername",username.trim().toLowerCase());
+  };
+  Storage.rememberedUsername=()=>String(localStorage.getItem(SESSION_NS+"rememberedUsername")||"");
+  Storage.forgetRememberedUsername=()=>localStorage.removeItem(SESSION_NS+"rememberedUsername");
   Storage.results=()=>Storage.get("results",[]);
   Storage.legacyResults=username=>Storage.results().filter(result=>result.username===username);
   Storage.replaceLegacyResults=(username,replacements)=>{
