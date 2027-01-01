@@ -1,5 +1,4 @@
 (async function () {
-  if (!AzmoonApp.requireLogin()) return;
   const root = document.getElementById("resultRoot");
   const fromHistory = JSON.parse(sessionStorage.getItem("historyResult") || "null");
   const payload = fromHistory || JSON.parse(sessionStorage.getItem("currentResult") || "null");
@@ -30,11 +29,7 @@
   };
   let savedResult = result;
   if (!fromHistory) {
-    try {
-      savedResult = await AzmoonCloud.saveResult(result);
-    } catch (error) {
-      AzmoonApp.toast(error.message, "error");
-    }
+    savedResult = AzmoonStorage.saveResult(result);
   }
   sessionStorage.removeItem("historyResult");
   const escape = AzmoonApp.escapeHtml;
@@ -60,6 +55,6 @@
       </article>`;
     }).join("")}</section>`;
   const syncStatus = document.getElementById("resultSyncStatus");
-  if (syncStatus) syncStatus.textContent = fromHistory ? "" : savedResult.syncStatus === "synced" ? "نتیجه در حساب مشترک ذخیره شد." : "نتیجه روی این دستگاه نگه داشته شد و در انتظار همگام‌سازی است.";
+  if (syncStatus) syncStatus.textContent = fromHistory ? "" : "نتیجه روی همین دستگاه ذخیره شد.";
   document.getElementById("pdfBtn").onclick = () => window.AzmoonPDF.open(result);
 })();
