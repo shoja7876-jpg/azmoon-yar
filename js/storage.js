@@ -6,13 +6,32 @@
     remove(key){localStorage.removeItem(NS+key)}
   };
   window.AzmoonStorage=Storage;
+  const SESSION_NS="azmoon-yar:";
   Storage.users=()=>Storage.get("users",[]);
-  Storage.saveUser=(user)=>{const users=Storage.users();const i=users.findIndex(x=>x.username===user.username);i>=0?users[i]=user:users.push(user);Storage.set("users",users)};
-  Storage.current=()=>Storage.get("currentUser",null);
-  Storage.login=(user)=>Storage.set("currentUser",user);
-  Storage.logout=()=>Storage.remove("currentUser");
+  Storage.current=()=>{try{return JSON.parse(sessionStorage.getItem(SESSION_NS+"currentUser")||"null")}catch{return null}};
+  Storage.login=(user)=>sessionStorage.setItem(SESSION_NS+"currentUser",JSON.stringify(user));
+  Storage.logout=()=>sessionStorage.removeItem(SESSION_NS+"currentUser");
   Storage.results=()=>Storage.get("results",[]);
-  Storage.saveResult=(result)=>{const results=Storage.results();results.unshift(result);Storage.set("results",results);return result};
+  Storage.legacyResults=username=>Storage.results().filter(result=>result.username===username);
+  Storage.replaceLegacyResults=(username,replacements)=>{
+    const original=Storage.results();
+    let index=0;
+    const next=original.map(result=>result.username===username?(replacements[index++]||result):result);
+    Storage.set("results",next);
+    return next;
+  };
+  Storage.clearLegacyPassword=username=>{
+    const users=Storage.users();
+    const user=users.find(item=>item.username===username);
+    if(!user)return false;
+    delete user.password;
+    Storage.set("users",users);
+    return true;
+  };
+  Storage.accountResults=(userId)=>{
+    try{return JSON.parse(localStorage.getItem(`${SESSION_NS}account:${userId}:results`)||"[]")}catch{return []}
+  };
+  Storage.saveAccountResults=(userId,results)=>localStorage.setItem(`${SESSION_NS}account:${userId}:results`,JSON.stringify(results));
   Storage.questions=()=>Storage.get("questions",null);
   Storage.saveQuestions=(questions)=>Storage.set("questions",questions);
 })();

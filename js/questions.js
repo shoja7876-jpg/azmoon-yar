@@ -1,13 +1,46 @@
-(async function(){
-  let bank=AzmoonStorage.questions();
-  if(!bank){try{const res=await fetch("data/questions.json");bank=(await res.json()).questions}catch(e){bank=[]}}
-  const lesson=document.getElementById("lessonFilter"),chapter=document.getElementById("chapterFilter"),search=document.getElementById("searchFilter"),list=document.getElementById("questionList"),count=document.getElementById("questionCount");
-  [...new Set(bank.map(q=>q.lesson))].sort().forEach(v=>lesson.add(new Option(v,v)));
-  function refresh(){
-    const text=search.value.trim();let result=bank.filter(q=>(!lesson.value||q.lesson===lesson.value)&&(!chapter.value||q.chapter===Number(chapter.value))&&(!text||q.question.includes(text)));
-    count.textContent=`${AzmoonApp.persian(result.length)} سؤال`;
-    list.innerHTML=result.length?result.map(q=>`<article class="question-card"><div class="question-card-head"><strong>${q.question}</strong><span class="tag">${q.lesson} | فصل ${AzmoonApp.persian(q.chapter)}</span></div><div class="options-list">${q.options.map((o,i)=>`<div class="option-view ${i===q.answer?"correct":""}">${AzmoonApp.persian(i+1)}. ${o}</div>`).join("")}</div><details><summary>پاسخ تشریحی</summary><div class="explanation">${q.explanation}</div></details></article>`).join(""):`<div class="empty">سؤالی با این فیلتر پیدا نشد.</div>`;
+(async function () {
+  let bank = AzmoonStorage.questions();
+  if (!bank) {
+    try {
+      const response = await fetch("data/questions.json");
+      if (!response.ok) throw new Error(`Question bank request failed (${response.status}).`);
+      bank = (await response.json()).questions;
+    } catch (error) {
+      console.error("Could not load the question bank.", error);
+      bank = [];
+    }
   }
-  lesson.onchange=()=>{chapter.innerHTML='<option value="">همه فصل‌ها</option>';const chapters=[...new Set(bank.filter(q=>!lesson.value||q.lesson===lesson.value).map(q=>q.chapter))].sort((a,b)=>a-b);chapters.forEach(c=>chapter.add(new Option(`فصل ${AzmoonApp.persian(c)}`,c)));refresh()};
-  chapter.onchange=refresh;search.oninput=refresh;lesson.onchange();refresh();
+  const lesson = document.getElementById("lessonFilter");
+  const chapter = document.getElementById("chapterFilter");
+  const search = document.getElementById("searchFilter");
+  const list = document.getElementById("questionList");
+  const count = document.getElementById("questionCount");
+  const escape = AzmoonApp.escapeHtml;
+  [...new Set(bank.map(question => question.lesson))].sort().forEach(value => lesson.add(new Option(value, value)));
+
+  function refresh() {
+    const text = search.value.trim();
+    const filtered = bank.filter(question =>
+      (!lesson.value || question.lesson === lesson.value) &&
+      (!chapter.value || question.chapter === Number(chapter.value)) &&
+      (!text || question.question.includes(text))
+    );
+    count.textContent = `${AzmoonApp.persian(filtered.length)} سؤال`;
+    list.innerHTML = filtered.length ? filtered.map(question => `
+      <article class="question-card">
+        <div class="question-card-head"><strong>${escape(question.question)}</strong><span class="tag">${escape(question.lesson)} | فصل ${AzmoonApp.persian(question.chapter)}</span></div>
+        <div class="options-list">${question.options.map((option, index) => `<div class="option-view ${index === question.answer ? "correct" : ""}">${AzmoonApp.persian(index + 1)}. ${escape(option)}</div>`).join("")}</div>
+        <details><summary>پاسخ تشریحی</summary><div class="explanation">${escape(question.explanation)}</div></details>
+      </article>`).join("") : '<div class="empty">سؤالی با این فیلتر پیدا نشد.</div>';
+  }
+
+  lesson.onchange = () => {
+    chapter.replaceChildren(new Option("همه فصل‌ها", ""));
+    const chapters = [...new Set(bank.filter(question => !lesson.value || question.lesson === lesson.value).map(question => question.chapter))].sort((a, b) => a - b);
+    chapters.forEach(value => chapter.add(new Option(`فصل ${AzmoonApp.persian(value)}`, value)));
+    refresh();
+  };
+  chapter.onchange = refresh;
+  search.oninput = refresh;
+  lesson.onchange();
 })();
